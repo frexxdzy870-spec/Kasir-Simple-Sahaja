@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jadwal Karyawan - Kedai Kopi Sahaja</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
+</head>
+<body class="bg-amber-50/40 text-gray-800 font-sans antialiased">
+<header class="bg-[#b30b0b] text-white px-4 py-4 shadow-xl border-b-4 border-[#fef2cc] sticky top-0 z-40">
+ <h1 class="text-xl font-black text-[#fef2cc] text-center">KEDAI KOPI SAHAJA <span class="text-xs text-amber-200">Jadwal Karyawan</span></h1>
+</header>
+<main class="max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
+
+ <section class="bg-white p-6 rounded-3xl shadow-md border border-amber-100 space-y-4">
+  <h2 class="font-black text-[#a00606] uppercase">Isi Jadwal</h2>
+  <div>
+   <label class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Nama</label>
+   <select id="f-emp" onchange="render()" class="w-full border-2 border-amber-200 rounded-xl p-3 bg-amber-50/30 font-medium"><option value="">Memuat nama...</option></select>
+  </div>
+  <div>
+   <label class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Tanggal</label>
+   <input id="f-date" type="date" class="w-full border-2 border-amber-200 rounded-xl p-3 bg-amber-50/30 font-medium">
+  </div>
+  <div>
+   <label class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Shift</label>
+   <div class="grid grid-cols-2 gap-2" id="g-shift"></div>
+  </div>
+  <div>
+   <label class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Status</label>
+   <div class="grid grid-cols-3 gap-2" id="g-status"></div>
+  </div>
+  <div>
+   <label class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Keterangan (opsional)</label>
+   <input id="f-note" maxlength="80" class="w-full border-2 border-amber-200 rounded-xl p-3 bg-amber-50/30 font-medium" placeholder="Contoh: ada acara keluarga">
+  </div>
+  <button onclick="simpan()" class="w-full bg-[#b30b0b] text-[#fef2cc] font-black py-3 rounded-xl uppercase tracking-wider">Simpan Jadwal</button>
+  <p id="msg" class="text-xs font-bold text-center min-h-4"></p>
+ </section>
+
+ <section class="bg-white p-6 rounded-3xl shadow-md border border-amber-100 space-y-3">
+  <div class="flex items-center justify-between gap-2">
+   <button onclick="geser(-7)" class="text-xs font-bold bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">‹ Minggu lalu</button>
+   <h2 class="font-black text-[#a00606] uppercase text-sm text-center" id="periode">Jadwal</h2>
+   <button onclick="geser(7)" class="text-xs font-bold bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Minggu depan ›</button>
+  </div>
+  <div id="list" class="space-y-3"></div>
+  <div class="grid grid-cols-2 gap-2 pt-2">
+   <button onclick="kirimWA()" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs uppercase">Kirim ke WhatsApp</button>
+   <button onclick="salin()" class="bg-amber-50 text-amber-900 border border-amber-200 font-bold py-2.5 rounded-xl text-xs uppercase">Salin Teks</button>
+  </div>
+ </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://obrbnenfojqdepqzxain.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9icmJuZW5mb2pxZGVwcXp4YWluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2NDU2MDAsImV4cCI6MjA5MjIyMTYwMH0.Ef0uELb-CwYxlKpK_DggIrfX0NZDHiyEHTIcZmseyzk";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const wib = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+const today = wib(new Date());
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const dmy = d => d.split('-').reverse().join('/');
+const addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const fmtD = d => HARI[new Date(d + 'T00:00:00Z').getUTCDay()] + ', ' + dmy(d);
+const SHIFT_LABEL = { pagi: '☀️ Pagi', malam: '🌙 Malam' };
+const STATUS_LABEL = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit' };
+const STATUS_CLS = { hadir: 'bg-emerald-100 text-emerald-800', izin: 'bg-amber-100 text-amber-800', sakit: 'bg-red-100 text-red-700' };
+
+// Minggu kerja Sabtu-Jumat. Karyawan mengisi tiap Jumat, jadi hari Jumat langsung menampilkan minggu depan.
+const weekStart = d => addD(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));
+const defStart = new Date(today + 'T00:00:00Z').getUTCDay() === 5 ? addD(today, 1) : weekStart(today);
+let shift = 'pagi', status = 'hadir', from = defStart, emps = [], rows = [], swaps = [];
+
+function choices() {
+  const btn = (grp, val, label, cur) => `<button type="button" onclick="pick('${grp}','${val}')" class="py-3 rounded-xl font-black text-sm border-2 transition ${cur === val ? 'bg-[#b30b0b] text-[#fef2cc] border-[#b30b0b]' : 'bg-amber-50/30 text-amber-900 border-amber-200'}">${label}</button>`;
+  $('g-shift').innerHTML = ['pagi', 'malam'].map(v => btn('shift', v, SHIFT_LABEL[v], shift)).join('');
+  $('g-status').innerHTML = ['hadir', 'izin', 'sakit'].map(v => btn('status', v, STATUS_LABEL[v], status)).join('');
+}
+function pick(g, v) { if (g === 'shift') shift = v; else status = v; choices(); }
+function toast(t, bad) { const m = $('msg'); m.textContent = t; m.className = 'text-xs font-bold text-center min-h-4 ' + (bad ? 'text-red-600' : 'text-emerald-700'); }
+const nm = id => (emps.find(e => e.id === id) || {}).name || '?';
+
+async function loadEmps() {
+  const { data, error } = await sb.from('employees').select('id,name').eq('role', 'karyawan').eq('active', true).order('name');
+  if (error) { $('f-emp').innerHTML = '<option value="">Gagal memuat nama</option>'; return toast(error.message, true); }
+  emps = data || [];
+  const cur = $('f-emp').value;
+  $('f-emp').innerHTML = '<option value="">-- Pilih nama --</option>' + emps.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  $('f-emp').value = cur || localStorage.getItem('jadwalEmp') || '';
+}
+
+async function load() {
+  const to = addD(from, 6);
+  $('periode').textContent = dmy(from) + ' - ' + dmy(to);
+  const [s, a] = await Promise.all([
+    sb.from('schedules').select('*').gte('work_date', from).lte('work_date', to).order('created_at'),
+    sb.from('attendance').select('employee_id,work_date,shift_type,replaced_by').gte('work_date', from).lte('work_date', to).not('replaced_by', 'is', null)]);
+  if (s.error) { $('list').innerHTML = '<p class="text-xs text-red-600 font-bold">Tabel jadwal belum dibuat. Minta admin menjalankan jadwal.sql di Supabase.</p>'; return; }
+  rows = s.data || []; swaps = a.error ? [] : (a.data || []);
+  render();
+}
+function swapOf(r) { return swaps.find(x => x.employee_id === r.employee_id && x.work_date === r.work_date && x.shift_type === r.shift_type); }
+function days() { return [...Array(7).keys()].map(i => addD(from, i)); }
+
+function render() {
+  const mine = $('f-emp').value;
+  $('list').innerHTML = days().map(d => `<div class="border border-amber-100 rounded-2xl p-3 ${d === today ? 'bg-amber-50/60' : ''}">
+    <div class="text-xs font-black text-amber-900 mb-2">${fmtD(d)}${d === today ? ' · Hari ini' : ''}</div>` +
+    ['pagi', 'malam'].map(sh => {
+      const list = rows.filter(r => r.work_date === d && r.shift_type === sh);
+      return `<div class="flex flex-wrap items-center gap-2 text-xs mb-1"><span class="w-16 font-bold shrink-0">${SHIFT_LABEL[sh]}</span>` +
+        (list.map(r => {
+          const sw = swapOf(r);
+          return `<span class="${STATUS_CLS[r.status]} px-2 py-0.5 rounded font-bold">${esc(nm(r.employee_id))}${r.status !== 'hadir' ? ' (' + r.status + ')' : ''}${sw ? ' → digantikan ' + esc(nm(sw.replaced_by)) : ''}${r.employee_id === mine && d >= today && !sw ? ` <button onclick="hapus('${r.id}')" class="ml-1 text-[#b30b0b]" title="Batalkan">✕</button>` : ''}</span>`;
+        }).join('') || '<span class="text-gray-400">belum ada</span>') + '</div>';
+    }).join('') + '</div>').join('');
+}
+
+async function simpan() {
+  const employee_id = $('f-emp').value, d = $('f-date').value;
+  if (!employee_id) return toast('Pilih nama dulu', true);
+  if (!d) return toast('Pilih tanggal', true);
+  if (d < today) return toast('Tanggal sudah lewat', true);
+  const { error } = await sb.from('schedules').upsert({ employee_id, work_date: d, shift_type: shift, status, note: $('f-note').value.trim() || null }, { onConflict: 'employee_id,work_date,shift_type' });
+  if (error) return toast('Gagal menyimpan: ' + error.message, true);
+  localStorage.setItem('jadwalEmp', employee_id);
+  $('f-note').value = '';
+  toast(`Tersimpan: ${nm(employee_id)} · ${fmtD(d)} · ${STATUS_LABEL[status]} shift ${shift}`);
+  if (d < from || d > addD(from, 6)) from = weekStart(d);
+  load();
+}
+async function hapus(id) {
+  if (!confirm('Batalkan jadwal ini?')) return;
+  const { error } = await sb.from('schedules').delete().eq('id', id);
+  if (error) toast(error.message, true); else load();
+}
+function geser(n) { from = addD(from, n); load(); }
+
+function waText() {
+  let t = `*JADWAL KARYAWAN - KEDAI KOPI SAHAJA*\nPeriode: ${dmy(from)} - ${dmy(addD(from, 6))}\n`;
+  days().forEach(d => {
+    t += `\n*${fmtD(d)}*\n`;
+    ['pagi', 'malam'].forEach(sh => {
+      const list = rows.filter(r => r.work_date === d && r.shift_type === sh).map(r => {
+        const sw = swapOf(r);
+        return nm(r.employee_id) + (r.status !== 'hadir' ? ` (${r.status})` : '') + (sw ? ` (digantikan ${nm(sw.replaced_by)})` : '');
+      });
+      t += `${SHIFT_LABEL[sh]}: ${list.join(', ') || '-'}\n`;
+    });
+  });
+  return t.trim();
+}
+function kirimWA() { window.open('https://wa.me/?text=' + encodeURIComponent(waText()), '_blank'); }
+async function salin() {
+  try { await navigator.clipboard.writeText(waText()); toast('Teks jadwal disalin'); }
+  catch (e) { prompt('Salin teks ini:', waText()); }
+}
+
+$('f-date').value = defStart; $('f-date').min = today;
+choices();
+loadEmps().then(load);
+sb.channel('jadwal-rt').on('postgres_changes', { event: '*', schema: 'public', table: 'schedules' }, load).subscribe();
+setInterval(load, 30000);
+</script>
+</body></html>

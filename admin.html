@@ -27,9 +27,36 @@
   <h3 class="font-black text-[#a00606] uppercase pt-4">Laporan Masuk Hari Ini</h3>
   <div id="report-list" class="space-y-3"></div>
  </section>
+ <section id="s-jadwal" class="sec hidden bg-white p-6 rounded-3xl shadow-md border border-amber-100 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-[#a00606] uppercase">Jadwal Karyawan</h3>
+   <div class="flex flex-wrap gap-2 items-center text-xs">
+    <input type="date" id="j-from" onchange="jadwal()" class="border border-amber-200 rounded-xl p-2 font-bold"> s/d <input type="date" id="j-to" onchange="jadwal()" class="border border-amber-200 rounded-xl p-2 font-bold">
+    <button onclick="jadwalWA()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl uppercase">Kirim ke WA</button>
+    <button onclick="jadwalSalin()" class="bg-amber-50 text-amber-900 border border-amber-200 font-bold px-4 py-2 rounded-xl uppercase">Salin Teks</button>
+    <button onclick="salinLinkForm()" class="bg-amber-50 text-amber-900 border border-amber-200 font-bold px-4 py-2 rounded-xl uppercase">Salin Link Form Karyawan</button></div></div>
+  <div class="flex flex-wrap gap-2 bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs">
+   <select id="j-emp" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"></select>
+   <input type="date" id="j-date" class="border border-amber-200 rounded-xl p-2 bg-white font-bold">
+   <select id="j-shift" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"><option value="pagi">Pagi</option><option value="malam">Malam</option></select>
+   <select id="j-status" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"><option value="hadir">Hadir</option><option value="izin">Izin</option><option value="sakit">Sakit</option></select>
+   <button onclick="addJadwal()" class="bg-[#b30b0b] text-[#fef2cc] font-bold px-4 py-2 rounded-xl">+ Tambah Jadwal</button>
+  </div>
+  <div id="j-list" class="space-y-3"></div>
+  <h4 class="text-xs font-black text-amber-900 uppercase pt-2">Catat Karyawan Digantikan</h4>
+  <p class="text-[11px] text-gray-500">Untuk karyawan yang terjadwal hadir tetapi tidak datang dan shift-nya diisi orang lain: gaji yang digantikan dipotong Rp 5.000, pengganti mendapat tambahan Rp 5.000. Otomatis masuk ke tab Absensi & Gaji.</p>
+  <div class="flex flex-wrap gap-2 bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs items-center">
+   <select id="gp-absent" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"></select>
+   <span class="font-bold">digantikan oleh</span>
+   <select id="gp-rep" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"></select>
+   <input type="date" id="gp-date" class="border border-amber-200 rounded-xl p-2 bg-white font-bold">
+   <select id="gp-shift" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"><option value="pagi">Pagi</option><option value="malam">Malam</option></select>
+   <button onclick="catatPengganti()" class="bg-[#b30b0b] text-[#fef2cc] font-bold px-4 py-2 rounded-xl">Catat Pengganti</button>
+  </div>
+  <div id="j-swaps" class="space-y-1"></div>
+ </section>
  <section id="s-absen" class="sec hidden bg-white p-6 rounded-3xl shadow-md border border-amber-100 space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-[#a00606] uppercase">Absensi & Gaji</h3>
-   <div class="flex gap-2 items-center text-xs"><input type="month" id="ab-month" onchange="absensi();kelola()" class="border border-amber-200 rounded-xl p-2 font-bold">
+   <div class="flex gap-2 items-center text-xs"><input type="month" id="ab-month" onchange="absensi();kelola()" class="border border-amber-200 rounded-xl p-2 font-bold"><span id="ab-range" class="font-bold text-amber-900"></span>
    <button onclick="exportAbsensi()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl uppercase">Rekap Absensi & Gaji ke Excel</button></div></div>
   <div class="flex flex-wrap gap-2 bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs">
    <select id="ab-emp" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"></select>
@@ -37,7 +64,7 @@
    <select id="ab-status" class="border border-amber-200 rounded-xl p-2 bg-white font-bold"><option value="hadir">Hadir</option><option value="izin">Izin</option><option value="sakit">Sakit</option></select>
    <button onclick="setAbsen()" class="bg-[#b30b0b] text-[#fef2cc] font-bold px-4 rounded-xl">Simpan Hari Ini</button>
   </div>
-  <table class="w-full text-xs text-left"><thead><tr class="bg-amber-50 font-bold"><th class="p-3">Karyawan</th><th class="p-3">Hadir</th><th class="p-3">Izin</th><th class="p-3">Sakit</th><th class="p-3 text-right">Gaji (Rp 35.000/shift)</th></tr></thead><tbody id="absen-rows" class="divide-y divide-amber-50"></tbody></table>
+  <table class="w-full text-xs text-left"><thead><tr class="bg-amber-50 font-bold"><th class="p-3">Karyawan</th><th class="p-3">Hadir</th><th class="p-3">Izin</th><th class="p-3">Sakit</th><th class="p-3">Digantikan (−)</th><th class="p-3">Menggantikan (+)</th><th class="p-3 text-right">Gaji (Rp 35.000/shift)</th></tr></thead><tbody id="absen-rows" class="divide-y divide-amber-50"></tbody></table>
  </section>
  <section id="s-stok" class="sec hidden bg-white p-6 rounded-3xl shadow-md border border-amber-100 space-y-3">
   <h3 class="font-black text-[#a00606] uppercase">Stok Barang</h3>
@@ -57,12 +84,12 @@
    <input id="em-pin" class="border border-amber-200 rounded-xl p-2 bg-white font-bold w-28" placeholder="PIN">
    <button onclick="addEmp()" class="bg-[#b30b0b] text-[#fef2cc] font-bold px-4 rounded-xl">+ Karyawan</button></div>
   <h4 class="text-xs font-black text-amber-900 uppercase">Karyawan</h4><div id="k-emp" class="space-y-1"></div>
-  <h4 class="text-xs font-black text-amber-900 uppercase">Absensi (bulan terpilih di tab Absensi)</h4><div id="k-att" class="space-y-1 max-h-64 overflow-y-auto"></div>
+  <h4 class="text-xs font-black text-amber-900 uppercase">Absensi (periode gaji terpilih di tab Absensi)</h4><div id="k-att" class="space-y-1 max-h-64 overflow-y-auto"></div>
   <h4 class="text-xs font-black text-amber-900 uppercase">Transaksi Hari Ini</h4><div id="k-tx" class="space-y-1 max-h-64 overflow-y-auto"></div>
   <h4 class="text-xs font-black text-amber-900 uppercase">Pengeluaran (14 hari)</h4><div id="k-exp" class="space-y-1 max-h-64 overflow-y-auto"></div>
   <h4 class="text-xs font-black text-red-700 uppercase pt-2">Reset</h4>
   <div class="flex flex-wrap gap-2 text-xs">
-   <button onclick="resetData('absen')" class="bg-red-50 text-red-700 border border-red-200 font-bold px-3 py-2 rounded-xl">Reset absensi bulan ini</button>
+   <button onclick="resetData('absen')" class="bg-red-50 text-red-700 border border-red-200 font-bold px-3 py-2 rounded-xl">Reset absensi periode ini</button>
    <button onclick="resetData('stok')" class="bg-red-50 text-red-700 border border-red-200 font-bold px-3 py-2 rounded-xl">Reset semua stok ke 0</button>
    <button onclick="resetData('shift')" class="bg-red-50 text-red-700 border border-red-200 font-bold px-3 py-2 rounded-xl">Tutup semua shift yang masih terbuka</button>
    <button onclick="resetData('laporan')" class="bg-red-50 text-red-700 border border-red-200 font-bold px-3 py-2 rounded-xl">Hapus laporan masuk hari ini</button></div>
@@ -82,16 +109,19 @@
 const SUPABASE_URL = "https://obrbnenfojqdepqzxain.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9icmJuZW5mb2pxZGVwcXp4YWluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2NDU2MDAsImV4cCI6MjA5MjIyMTYwMH0.Ef0uELb-CwYxlKpK_DggIrfX0NZDHiyEHTIcZmseyzk";
 const GAJI_PER_SHIFT = 35000;
+const PERIODE_HARI = 3;              // gajian tanggal 3: periode = tgl 3 bulan ini s/d sebelum tgl 3 bulan berikutnya
+const BIAYA_GANTI = 5000;            // dipotong dari yang digantikan, ditambahkan ke yang menggantikan
+const GANTI_TETAP_DIBAYAR = true;    // true: yang digantikan tetap dihitung 1 shift lalu dipotong 5rb. false: shift itu tidak dihitung sama sekali
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const rp = n => 'Rp ' + (n || 0).toLocaleString('id-ID');
 const wib = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
 const today = wib(new Date());
-const monthStart = today.slice(0, 8) + '01';
+const monthStart = periodeAktif() + '-' + String(PERIODE_HARI).padStart(2, '0');
 const dayStart = today + 'T00:00:00+07:00';
 let charts = {};
 
-const tabs = [['monitor','👀 Monitoring'],['absen','🗓️ Absensi & Gaji'],['stok','📦 Stok'],['kelola','🛠️ Kelola'],['grafik','📊 Grafik & Excel']];
+const tabs = [['monitor','👀 Monitoring'],['jadwal','📅 Jadwal'],['absen','🗓️ Absensi & Gaji'],['stok','📦 Stok'],['kelola','🛠️ Kelola'],['grafik','📊 Grafik & Excel']];
 $('nav').innerHTML = tabs.map(([k, l]) => `<button onclick="tab('${k}')" id="t-${k}" class="px-4 py-1.5 rounded-lg text-[#fef2cc] transition">${l}</button>`).join('');
 function tab(k) {
   document.querySelectorAll('.sec').forEach(s => s.classList.add('hidden'));
@@ -112,7 +142,7 @@ function start() {
   sb.channel('rt').on('postgres_changes', { event: '*', schema: 'public' }, () => loadAll()).subscribe();
   setInterval(loadAll, 20000);
 }
-async function loadAll() { await Promise.all([monitor(), absensi(), stok(), grafik(), kelola()]); }
+async function loadAll() { await Promise.all([monitor(), jadwal(), absensi(), stok(), grafik(), kelola()]); }
 
 async function monitor() {
   const [{ data: emps }, { data: open }, { data: att }, { data: reps }] = await Promise.all([
@@ -136,14 +166,99 @@ async function setAbsen() {
   if (error) alert(error.message); else loadAll();
 }
 async function absensi() {
+  $('ab-range').textContent = 'Periode gaji: ' + periodeLabel();
   const [{ data: emps }, { data: att }] = await Promise.all([
     sb.from('employees').select('id,name').eq('role', 'karyawan'),
-    sb.from('attendance').select('employee_id,status').gte('work_date', monthRange()[0]).lt('work_date', monthRange()[1])]);
+    sb.from('attendance').select('*').gte('work_date', monthRange()[0]).lt('work_date', monthRange()[1])]);
   $('absen-rows').innerHTML = (emps || []).map(e => {
-    const c = s => (att || []).filter(a => a.employee_id === e.id && a.status === s).length;
-    return `<tr><td class="p-3 font-bold">${e.name}</td><td class="p-3">${c('hadir')}</td><td class="p-3">${c('izin')}</td><td class="p-3">${c('sakit')}</td><td class="p-3 text-right font-black">${rp(c('hadir') * GAJI_PER_SHIFT)}</td></tr>`;
+    const g = hitungGaji(e.id, att || []);
+    return `<tr><td class="p-3 font-bold">${e.name}</td><td class="p-3">${g.hadir}</td><td class="p-3">${g.izin}</td><td class="p-3">${g.sakit}</td><td class="p-3 text-red-600 font-bold">${g.digantikan ? g.digantikan + 'x (−' + rp(g.digantikan * BIAYA_GANTI) + ')' : '-'}</td><td class="p-3 text-emerald-700 font-bold">${g.menggantikan ? g.menggantikan + 'x (+' + rp(g.menggantikan * BIAYA_GANTI) + ')' : '-'}</td><td class="p-3 text-right font-black">${rp(g.gaji)}</td></tr>`;
   }).join('');
 }
+// Gaji = shift dibayar x gaji/shift − (digantikan x 5rb) + (menggantikan x 5rb)
+function hitungGaji(id, att) {
+  const mine = att.filter(a => a.employee_id === id), c = s => mine.filter(a => a.status === s).length;
+  const digantikan = mine.filter(a => a.replaced_by).length, menggantikan = att.filter(a => a.replaced_by === id).length;
+  const hadir = c('hadir'), dibayar = GANTI_TETAP_DIBAYAR ? hadir : hadir - mine.filter(a => a.status === 'hadir' && a.replaced_by).length;
+  return { hadir, izin: c('izin'), sakit: c('sakit'), digantikan, menggantikan, dibayar, gaji: dibayar * GAJI_PER_SHIFT - digantikan * BIAYA_GANTI + menggantikan * BIAYA_GANTI };
+}
+
+// ===== Jadwal karyawan =====
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const dmy = d => d.split('-').reverse().join('/');
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const fmtD = d => HARI[new Date(d + 'T00:00:00Z').getUTCDay()] + ', ' + dmy(d);
+const SH = { pagi: '☀️ Pagi', malam: '🌙 Malam' };
+const ST_CLS = { hadir: 'bg-emerald-100 text-emerald-800', izin: 'bg-amber-100 text-amber-800', sakit: 'bg-red-100 text-red-700' };
+const jadwalStart = () => { const dow = new Date(today + 'T00:00:00Z').getUTCDay(); return dow === 5 ? addD(today, 1) : addD(today, -((dow + 1) % 7)); }; // minggu kerja Sabtu-Jumat; hari Jumat menampilkan minggu depan
+$('j-from').value = jadwalStart(); $('j-to').value = addD(jadwalStart(), 6); $('j-date').value = today; $('gp-date').value = today;
+let J = { rows: [], swaps: [], emps: [] };
+const jn = id => (J.emps.find(e => e.id === id) || {}).name || '?';
+const jswap = r => J.swaps.find(x => x.employee_id === r.employee_id && x.work_date === r.work_date && x.shift_type === r.shift_type);
+const jdays = () => { const f = $('j-from').value || today, t = $('j-to').value || addD(f, 6), out = []; for (let d = f; d <= t && out.length < 31; d = addD(d, 1)) out.push(d); return out; };
+function fillSel(id, list) { const el = $(id), cur = el.value; el.innerHTML = list.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join(''); if (cur) el.value = cur; }
+async function jadwal() {
+  const ds = jdays(); if (!ds.length) return;
+  const [e, s, a] = await Promise.all([
+    sb.from('employees').select('id,name,active').eq('role', 'karyawan').order('name'),
+    sb.from('schedules').select('*').gte('work_date', ds[0]).lte('work_date', ds[ds.length - 1]).order('created_at'),
+    sb.from('attendance').select('*').gte('work_date', ds[0]).lte('work_date', ds[ds.length - 1]).not('replaced_by', 'is', null).order('work_date')]);
+  if (s.error) { $('j-list').innerHTML = '<p class="text-xs text-red-600 font-bold">Tabel jadwal belum ada. Jalankan file jadwal.sql di Supabase SQL Editor (sekali saja).</p>'; return; }
+  J = { rows: s.data || [], swaps: a.error ? [] : (a.data || []), emps: e.data || [] };
+  const aktif = J.emps.filter(x => x.active !== false);
+  ['j-emp', 'gp-absent', 'gp-rep'].forEach(id => fillSel(id, aktif));
+  $('j-list').innerHTML = ds.map(d => `<div class="border border-amber-100 rounded-2xl p-3 ${d === today ? 'bg-amber-50/60' : ''}"><div class="text-xs font-black text-amber-900 mb-2">${fmtD(d)}${d === today ? ' · Hari ini' : ''}</div>` +
+    ['pagi', 'malam'].map(sh => {
+      const list = J.rows.filter(r => r.work_date === d && r.shift_type === sh);
+      return `<div class="flex flex-wrap items-center gap-2 text-xs mb-1"><span class="w-16 font-bold shrink-0">${SH[sh]}</span>` + (list.map(r => { const sw = jswap(r);
+        return `<span class="${ST_CLS[r.status]} px-2 py-0.5 rounded font-bold">${esc(jn(r.employee_id))}${r.status !== 'hadir' ? ' (' + r.status + ')' : ''}${sw ? ' → digantikan ' + esc(jn(sw.replaced_by)) : ''}${r.note ? ` <span class="font-normal opacity-70">· ${esc(r.note)}</span>` : ''} <button onclick="delJadwal('${r.id}')" class="ml-1 text-[#b30b0b]">✕</button></span>`; }).join('') || '<span class="text-gray-400">-</span>') + '</div>';
+    }).join('') + '</div>').join('');
+  $('j-swaps').innerHTML = J.swaps.map(x => krow(`${fmtD(x.work_date)} · ${x.shift_type} · <b>${esc(jn(x.employee_id))}</b> digantikan <b>${esc(jn(x.replaced_by))}</b> <span class="text-red-600">(−${rp(BIAYA_GANTI)})</span> <span class="text-emerald-700">(+${rp(BIAYA_GANTI)} pengganti)</span>`,
+    kb(`batalPengganti('${x.id}')`, 'Batalkan', 'text-[#b30b0b]'))).join('') || '<p class="text-xs text-gray-400">Belum ada pergantian pada rentang tanggal ini</p>';
+}
+async function addJadwal() {
+  const employee_id = $('j-emp').value, work_date = $('j-date').value;
+  if (!employee_id || !work_date) return alert('Pilih karyawan dan tanggal');
+  const { error } = await sb.from('schedules').upsert({ employee_id, work_date, shift_type: $('j-shift').value, status: $('j-status').value }, { onConflict: 'employee_id,work_date,shift_type' });
+  if (error) alert(error.message); else jadwal();
+}
+async function delJadwal(id) { if (confirm('Hapus jadwal ini?')) { const { error } = await sb.from('schedules').delete().eq('id', id); if (error) alert(error.message); else jadwal(); } }
+async function catatPengganti() {
+  const absent = $('gp-absent').value, rep = $('gp-rep').value, d = $('gp-date').value, sh = $('gp-shift').value, key = 'employee_id,work_date,shift_type';
+  if (!absent || !rep || !d) return alert('Lengkapi karyawan, pengganti, dan tanggal');
+  if (absent === rep) return alert('Pengganti tidak boleh orang yang sama');
+  const { data: cur, error: e0 } = await sb.from('attendance').select('*').eq('work_date', d).eq('shift_type', sh).in('employee_id', [absent, rep]);
+  if (e0) return alert(e0.message);
+  const a0 = (cur || []).find(x => x.employee_id === absent), r0 = (cur || []).find(x => x.employee_id === rep);
+  if (a0 && a0.replaced_by) return alert(`${jn(absent)} sudah digantikan ${jn(a0.replaced_by)} di shift ini. Batalkan dulu jika ingin mengganti pengganti.`);
+  if (a0 && a0.status !== 'hadir' && !confirm(`${jn(absent)} tercatat ${a0.status} di shift ini, bukan hadir. Tetap catat sebagai digantikan?`)) return;
+  if (r0 && r0.status !== 'hadir' && !confirm(`${jn(rep)} tercatat ${r0.status} di shift ini. Ubah jadi hadir sebagai pengganti?`)) return;
+  let r = await sb.from('attendance').upsert({ employee_id: absent, work_date: d, shift_type: sh, status: 'hadir', replaced_by: rep }, { onConflict: key });
+  if (r.error) return alert(/replaced_by/.test(r.error.message) ? 'Kolom replaced_by belum ada. Jalankan jadwal.sql di Supabase dulu.' : r.error.message);
+  r = await sb.from('attendance').upsert({ employee_id: rep, work_date: d, shift_type: sh, status: 'hadir' }, { onConflict: key });
+  if (r.error) alert(r.error.message);
+  loadAll();
+}
+async function batalPengganti(id) {
+  if (!confirm('Batalkan pergantian ini? Potongan dan bonus Rp 5.000 ikut dibatalkan. Absen hadir pengganti tidak dihapus (ubah di tab Kelola jika perlu).')) return;
+  done(await sb.from('attendance').update({ replaced_by: null }).eq('id', id));
+}
+function jadwalText() {
+  const ds = jdays();
+  let t = `*JADWAL KARYAWAN - KEDAI KOPI SAHAJA*\nPeriode: ${dmy(ds[0])} - ${dmy(ds[ds.length - 1])}\n`;
+  ds.forEach(d => {
+    t += `\n*${fmtD(d)}*\n`;
+    ['pagi', 'malam'].forEach(sh => {
+      const list = J.rows.filter(r => r.work_date === d && r.shift_type === sh).map(r => { const sw = jswap(r); return jn(r.employee_id) + (r.status !== 'hadir' ? ` (${r.status})` : '') + (sw ? ` (digantikan ${jn(sw.replaced_by)})` : ''); });
+      t += `${SH[sh]}: ${list.join(', ') || '-'}\n`;
+    });
+  });
+  return t.trim();
+}
+function jadwalWA() { window.open('https://wa.me/?text=' + encodeURIComponent(jadwalText()), '_blank'); }
+async function jadwalSalin() { try { await navigator.clipboard.writeText(jadwalText()); alert('Teks jadwal disalin'); } catch (e) { prompt('Salin teks ini:', jadwalText()); } }
+async function salinLinkForm() { const u = location.origin + '/jadwal'; try { await navigator.clipboard.writeText(u); alert('Link form disalin: ' + u); } catch (e) { prompt('Salin link ini:', u); } }
 
 async function stok() {
   const { data } = await sb.from('stock').select('*').order('product_name');
@@ -227,12 +342,18 @@ async function exportExcel() {
 }
 
 // ===== Edit & Reset =====
-function monthRange() {
-  const m = ($('ab-month') && $('ab-month').value) || today.slice(0, 7), [y, mo] = m.split('-').map(Number);
-  const nx = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
-  return [m + '-01', nx + '-01'];
+function periodeAktif() { // bulan tempat periode gaji berjalan dimulai
+  let [y, mo, d] = today.split('-').map(Number);
+  if (d < PERIODE_HARI) { mo--; if (!mo) { mo = 12; y--; } }
+  return y + '-' + String(mo).padStart(2, '0');
 }
-$('ab-month').value = today.slice(0, 7);
+function monthRange() {
+  const m = ($('ab-month') && $('ab-month').value) || periodeAktif(), [y, mo] = m.split('-').map(Number), p = String(PERIODE_HARI).padStart(2, '0');
+  const nx = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+  return [m + '-' + p, nx + '-' + p];
+}
+const periodeLabel = () => { const [a, b] = monthRange(); return dmy(a) + ' s/d ' + dmy(addD(b, -1)); };
+$('ab-month').value = periodeAktif();
 let D = { emp: [], att: [], tx: [], exp: [] };
 const krow = (l, r) => `<div class="flex justify-between items-center gap-2 bg-amber-50/50 border border-amber-100 rounded-xl px-3 py-2 text-xs"><span>${l}</span><span class="flex gap-3 shrink-0 font-bold">${r}</span></div>`;
 const kb = (fn, t, c = 'text-blue-700') => `<button onclick="${fn}" class="${c}">${t}</button>`;
@@ -248,7 +369,7 @@ async function kelola() {
   const nm = id => (D.emp.find(e => e.id === id) || {}).name || '?';
   $('k-emp').innerHTML = D.emp.map(e => krow(`<b>${e.name}</b> (${e.role}) ${e.active === false ? '<span class="text-red-600">nonaktif</span>' : ''}`,
     kb(`editEmp('${e.id}')`, 'Ubah nama') + kb(`resetPin('${e.id}')`, 'Reset PIN') + kb(`toggleEmp('${e.id}')`, e.active === false ? 'Aktifkan' : 'Nonaktifkan', 'text-amber-700'))).join('');
-  $('k-att').innerHTML = D.att.map(a => krow(`${a.work_date.split('-').reverse().join('/')} · <b>${nm(a.employee_id)}</b> · ${a.shift_type} · ${a.status}`,
+  $('k-att').innerHTML = D.att.map(a => krow(`${a.work_date.split('-').reverse().join('/')} · <b>${nm(a.employee_id)}</b> · ${a.shift_type} · ${a.status}${a.replaced_by ? ' · <span class="text-red-600">digantikan ' + nm(a.replaced_by) + '</span>' : ''}`,
     kb(`editAtt('${a.id}')`, 'Ubah') + kb(`delRow('attendance','${a.id}')`, 'Hapus', 'text-[#b30b0b]'))).join('') || '<p class="text-xs text-gray-400">Kosong</p>';
   $('k-tx').innerHTML = D.tx.map(x => krow(`${new Date(x.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} · ${(x.items_ordered || []).map(i => i.name + ' ' + i.qty + 'x').join(', ')} · <b>${rp(x.total_price)}</b> (${x.payment_method})`,
     kb(`voidTx('${x.id}')`, 'Batalkan', 'text-[#b30b0b]'))).join('') || '<p class="text-xs text-gray-400">Kosong</p>';
@@ -297,24 +418,26 @@ async function exportAbsensi() {
     sb.from('attendance').select('*').gte('work_date', f).lt('work_date', t).order('work_date')]);
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Rekap Gaji'), fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
   const thin = { style: 'thin' }, bd = { top: thin, left: thin, bottom: thin, right: thin }, fmt = '"Rp" #,##0';
-  ws.addRow(['REKAP ABSENSI & GAJI ' + $('ab-month').value]).font = { bold: true, size: 14 };
+  ws.addRow(['REKAP ABSENSI & GAJI ' + periodeLabel()]).font = { bold: true, size: 14 };
   ws.addRow(['Gaji per shift', GAJI_PER_SHIFT]).getCell(2).numFmt = fmt;
-  ws.addRow(['Karyawan', 'Hadir', 'Izin', 'Sakit', 'Gaji']).eachCell(c => { c.fill = fill('FFF4B183'); c.font = { bold: true }; c.alignment = { horizontal: 'center' }; c.border = bd; });
-  let r = 4;
+  ws.addRow(['Potongan / bonus pergantian shift', BIAYA_GANTI]).getCell(2).numFmt = fmt;
+  ws.addRow(['Karyawan', 'Hadir', 'Izin', 'Sakit', 'Digantikan (-)', 'Menggantikan (+)', 'Gaji']).eachCell(c => { c.fill = fill('FFF4B183'); c.font = { bold: true }; c.alignment = { horizontal: 'center' }; c.border = bd; });
+  let r = 5;
   (emps || []).forEach(e => {
-    const c = s => (att || []).filter(a => a.employee_id === e.id && a.status === s).length;
-    const row = ws.addRow([e.name, c('hadir'), c('izin'), c('sakit'), { formula: `B${r}*$B$2`, result: c('hadir') * GAJI_PER_SHIFT }]);
-    row.eachCell(x => x.border = bd); row.getCell(5).numFmt = fmt; r++;
+    const g = hitungGaji(e.id, att || []);
+    const base = GANTI_TETAP_DIBAYAR ? `B${r}` : `(B${r}-E${r})`;
+    const row = ws.addRow([e.name, g.hadir, g.izin, g.sakit, g.digantikan, g.menggantikan, { formula: `${base}*$B$2-E${r}*$B$3+F${r}*$B$3`, result: g.gaji }]);
+    row.eachCell(x => x.border = bd); row.getCell(7).numFmt = fmt; r++;
   });
-  const tot = ws.addRow(['TOTAL', { formula: `SUM(B4:B${r - 1})` }, { formula: `SUM(C4:C${r - 1})` }, { formula: `SUM(D4:D${r - 1})` }, { formula: `SUM(E4:E${r - 1})` }]);
-  tot.eachCell(x => { x.fill = fill('FFFFFF00'); x.font = { bold: true }; x.border = bd; }); tot.getCell(5).numFmt = fmt;
-  ws.columns.forEach((c, i) => c.width = [22, 12, 12, 12, 18][i]);
-  const w2 = wb.addWorksheet('Detail Absensi');
-  w2.addRow(['Tanggal', 'Karyawan', 'Shift', 'Status']).eachCell(c => { c.fill = fill('FFC6E0B4'); c.font = { bold: true }; c.border = bd; });
-  (att || []).forEach(a => w2.addRow([a.work_date.split('-').reverse().join('/'), ((emps || []).find(e => e.id === a.employee_id) || {}).name || '?', a.shift_type, a.status]).eachCell(c => c.border = bd));
-  w2.columns.forEach(c => c.width = 16);
+  const tot = ws.addRow(['TOTAL', ...'BCDEFG'.split('').map(L => ({ formula: `SUM(${L}5:${L}${r - 1})` }))]);
+  tot.eachCell(x => { x.fill = fill('FFFFFF00'); x.font = { bold: true }; x.border = bd; }); tot.getCell(7).numFmt = fmt;
+  ws.columns.forEach((c, i) => c.width = [22, 12, 12, 12, 16, 18, 18][i]);
+  const w2 = wb.addWorksheet('Detail Absensi'), nmE = id => ((emps || []).find(e => e.id === id) || {}).name || '';
+  w2.addRow(['Tanggal', 'Karyawan', 'Shift', 'Status', 'Digantikan oleh']).eachCell(c => { c.fill = fill('FFC6E0B4'); c.font = { bold: true }; c.border = bd; });
+  (att || []).forEach(a => w2.addRow([a.work_date.split('-').reverse().join('/'), nmE(a.employee_id) || '?', a.shift_type, a.status, nmE(a.replaced_by)]).eachCell(c => c.border = bd));
+  w2.columns.forEach(c => c.width = 18);
   const buf = await wb.xlsx.writeBuffer(), l = document.createElement('a');
-  l.href = URL.createObjectURL(new Blob([buf])); l.download = `Rekap Absensi dan Gaji ${$('ab-month').value}.xlsx`; l.click();
+  l.href = URL.createObjectURL(new Blob([buf])); l.download = `Rekap Absensi dan Gaji ${monthRange()[0]} sd ${addD(monthRange()[1], -1)}.xlsx`; l.click();
 }
 
 async function forceEnd(id) {
